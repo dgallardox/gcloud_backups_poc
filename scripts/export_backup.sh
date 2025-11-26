@@ -3,10 +3,6 @@ set -e
 
 # export a specific backup to Google Cloud Storage as an SQL dump
 # see docs at cloud.google.com/sdk/gcloud/reference/sql/export/sql
-function format_date() {
-    local iso_date="$1"
-    date -j -f "%Y-%m-%dT%H:%M:%S" "$(echo "$iso_date" | cut -d'.' -f1)" "+%b %d, %Y %H:%M" 2>/dev/null || echo "$iso_date"
-}
 
 function restore_backup() {
     BACKUP_ID=$1
@@ -14,45 +10,19 @@ function restore_backup() {
     SOURCE_INSTANCE=${3:-csi-standard-backups-poc}
 
     if [[ -z "$BACKUP_ID" ]]; then
-        BACKUP_DATA=()
-        while IFS= read -r line; do
-            BACKUP_DATA+=("$line")
-        done < <(gcloud sql backups list \
-            --instance="$SOURCE_INSTANCE" \
-            --format="value(id,windowStartTime,status,type)" \
-            --sort-by="~windowStartTime")
-
-        if [ ${#BACKUP_DATA[@]} -eq 0 ]; then
-            echo "No backups found for instance: $SOURCE_INSTANCE"
-            exit 1
-        fi
-
-        OPTIONS=()
-        IDS=()
-        for line in "${BACKUP_DATA[@]}"; do
-            IFS=$'\t' read -r id time status type <<< "$line"
-            IDS+=("$id")
-            FORMATTED_TIME=$(format_date "$time")
-            OPTIONS+=("[$type] $FORMATTED_TIME - $status")
-        done
-
-        echo "Select a backup to export:"
-        PS3="Enter number: "
-
-        select CHOICE in "${OPTIONS[@]}" "Cancel"; do
-            if [ "$CHOICE" = "Cancel" ]; then
-                echo "Cancelled."
-                exit 0
-            elif [ -n "$CHOICE" ]; then
-                BACKUP_ID="${IDS[$((REPLY-1))]}"
-                echo ""
-                echo "Selected backup ID: $BACKUP_ID"
-                echo ""
-                break
-            else
-                echo "Invalid selection. Please enter a number from 1 to $((${#OPTIONS[@]}+1))"
-            fi
-        done
+        echo "Error: BACKUP_ID is required"
+        echo ""
+        echo "Usage: $0 <BACKUP_ID> [DATABASE_NAME] [SOURCE_INSTANCE] [TEMP_INSTANCE]"
+        echo ""
+        echo "  BACKUP_ID        - Required. The backup ID to export"
+        echo "  DATABASE_NAME    - Optional. Specific database(s) to export (comma-separated for multiple)"
+        echo "                     If not provided, interactive selection menu will be shown"
+        echo "  SOURCE_INSTANCE  - Optional. Source instance name (default: csi-standard-backups-poc)"
+        echo "  TEMP_INSTANCE    - Optional. Temporary instance name (default: auto-generated)"
+        echo ""
+        echo "To find available backups, run: ./scripts/list_backups.sh"
+        echo ""
+        exit 1
     fi
 
     TEMP_INSTANCE=${4:-temp-restore-${BACKUP_ID}-$(date +%Y%m%d-%H%M%S)}

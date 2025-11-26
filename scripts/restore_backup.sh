@@ -1,11 +1,6 @@
 #!/bin/bash
 set -e
 
-function format_date() {
-    local iso_date="$1"
-    date -j -f "%Y-%m-%dT%H:%M:%S" "$(echo "$iso_date" | cut -d'.' -f1)" "+%b %d, %Y %H:%M" 2>/dev/null || echo "$iso_date"
-}
-
 function restore_backup() {
     BACKUP_ID=$1
     DATABASE_NAME=$2
@@ -13,50 +8,21 @@ function restore_backup() {
     TARGET_INSTANCE=${4:-csi-standard-backups-poc}
 
     if [[ -z "$BACKUP_ID" ]]; then
-
-        BACKUP_DATA=()
-        while IFS= read -r line; do
-            BACKUP_DATA+=("$line")
-        done < <(gcloud sql backups list \
-            --instance="$SOURCE_INSTANCE" \
-            --format="value(id,windowStartTime,status,type)" \
-            --sort-by="~windowStartTime")
-
-        if [ ${#BACKUP_DATA[@]} -eq 0 ]; then
-            echo "No backups found for instance: $SOURCE_INSTANCE"
-            exit 1
-        fi
-
-        # Build menu options from tab-separated values with formatted dates
-        OPTIONS=()
-        IDS=()
-        for line in "${BACKUP_DATA[@]}"; do
-            IFS=$'\t' read -r id time status type <<< "$line"
-            IDS+=("$id")
-            FORMATTED_TIME=$(format_date "$time")
-            OPTIONS+=("[$type] $FORMATTED_TIME - $status")
-        done
-
-        echo "Select a backup to restore:"
-        PS3="Enter number: "
-
-        select CHOICE in "${OPTIONS[@]}" "Cancel"; do
-            if [ "$CHOICE" = "Cancel" ]; then
-                echo "Cancelled."
-                exit 0
-            elif [ -n "$CHOICE" ]; then
-                BACKUP_ID="${IDS[$((REPLY-1))]}"
-                echo ""
-                echo "Selected backup ID: $BACKUP_ID"
-                echo ""
-                break
-            else
-                echo "Invalid selection. Please enter a number from 1 to $((${#OPTIONS[@]}+1))"
-            fi
-        done
+        echo "Error: BACKUP_ID is required"
+        echo ""
+        echo "Usage: $0 <BACKUP_ID> [DATABASE_NAME] [SOURCE_INSTANCE] [TARGET_INSTANCE]"
+        echo ""
+        echo "  BACKUP_ID        - Required. The backup ID to restore"
+        echo "  DATABASE_NAME    - Optional. Specific database to restore"
+        echo "                     If not provided, interactive selection menu will be shown"
+        echo "  SOURCE_INSTANCE  - Optional. Source instance name (default: csi-standard-backups-poc)"
+        echo "  TARGET_INSTANCE  - Optional. Target instance name (default: csi-standard-backups-poc)"
+        echo ""
+        echo "To find available backups, run: ./scripts/list_backups.sh"
+        echo ""
+        exit 1
     fi
 
-    # Set temp instance name now that we have BACKUP_ID
     TEMP_INSTANCE="temp-restore-${BACKUP_ID}-$(date +%Y%m%d-%H%M%S)"
 
     # Configuration
@@ -66,7 +32,6 @@ function restore_backup() {
     NETWORK="projects/wpe-fluid-dev-us-central1-1/global/networks/fluid-vpc-network-us-central1"
     BUCKET="gs://csi-backups-poc"
 
-    # Setup cleanup trap
     cleanup() {
         if gcloud sql instances describe "$TEMP_INSTANCE" &>/dev/null; then
             echo "[WARNING] Cleaning up temporary instance due to error..."
@@ -75,7 +40,6 @@ function restore_backup() {
     }
     trap cleanup EXIT ERR INT TERM
 
-    # Display configuration
     echo ""
     echo "Database Restore Configuration:"
     echo "  Backup ID: $BACKUP_ID"
@@ -120,16 +84,13 @@ function restore_backup() {
     echo "[INFO] Backup restored successfully"
     echo ""
 
-    # Interactive database selection if no database name provided
     if [[ -z "$DATABASE_NAME" ]]; then
         echo "[INFO] Listing databases for interactive selection..."
 
-        # Get list of all databases (including system)
         ALL_DATABASES=$(gcloud sql databases list \
             --instance="$TEMP_INSTANCE" \
             --format="value(name)")
 
-        # Build array of user databases (exclude system databases)
         USER_DATABASE_ARRAY=()
         while IFS= read -r db; do
             if [[ -n "$db" ]] && [[ "$db" != "information_schema" ]] && \
@@ -143,7 +104,6 @@ function restore_backup() {
         echo "Found ${#USER_DATABASE_ARRAY[@]} user database(s) in backup"
         echo ""
 
-        # Present interactive menu
         echo "Select restore option:"
         PS3="Enter number: "
 
@@ -179,7 +139,6 @@ function restore_backup() {
             fi
         done
 
-        # Destination mapping for single mode only
         if [[ "$RESTORE_MODE" == "single" ]]; then
             echo ""
             echo "=== Database Destination Mapping ==="
@@ -206,16 +165,13 @@ function restore_backup() {
             echo ""
         fi
     else
-        # Database name provided via CLI - use direct mode
         RESTORE_MODE="single"
         SELECTED_SOURCE_DBS=("$DATABASE_NAME")
         SELECTED_DEST_DBS=("$DATABASE_NAME")
     fi
 
-    # STEP 3: Configure Cloud Storage permissions
     echo "[STEP 3/6] Configuring Cloud Storage permissions..."
 
-    # Grant write permission to temp instance
     TEMP_SERVICE_ACCOUNT=$(gcloud sql instances describe "$TEMP_INSTANCE" \
         --format="value(serviceAccountEmailAddress)")
 

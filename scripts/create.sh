@@ -3,14 +3,11 @@ set -e
 
 # manually initiate a backup for a GCloud SQL instance
 # see docs at cloud.google.com/sdk/gcloud/reference/sql/backups/create
-function create_backup() {
 
-    # allows passing instance name as first argument, defaults to csi-standard-backups-poc
+function create_backup() {
     INSTANCE_NAME=${1:-csi-standard-backups-poc}
 
-    echo "Creating backup for instance: $INSTANCE_NAME"
-    echo ""
-
+    # interactively prompt for optional description
     read -p "Enter backup description (press Enter to skip): " DESCRIPTION
     echo ""
 
