@@ -1,11 +1,23 @@
-## Hello :)
+## GCLOUD Backups POC
+---
+A POC to validate backups, sql dumps, and restores using Google's built in backup solution as opposed to manually building the backup infrastructure. A more declarative apporach :)
 
-The testing SQL instance can be found here: [GCLOUD SQL](https://console.cloud.google.com/storage/browser/csi-backups-poc;tab=objects?forceOnBucketsSortingFiltering=true&project=wpe-fluid-dev-us-central1-1&prefix=&forceOnObjectsSortingFiltering=false)
+---
+# Overview
+- The GCP SQL instance being used in this test is here: 
+[GCP SQL: csi-standard-backups-poc](https://console.cloud.google.com/storage/browser/csi-backups-poc;tab=objects?forceOnBucketsSortingFiltering=true&project=wpe-fluid-dev-us-central1-1&prefix=&forceOnObjectsSortingFiltering=false)
 
-* This instance is using a standard backup plan with nightly automatic backups
-* The instance currently has two installs living on it; `wordpress_db` and `diegoiscool`
+- The GCP bucket being used is here: 
+[GCP Bucket: csi-backups-poc](https://console.cloud.google.com/storage/browser/csi-backups-poc;tab=objects?forceOnBucketsSortingFiltering=true&hl=en&project=wpe-fluid-dev-us-central1-1&prefix=&forceOnObjectsSortingFiltering=false)
 
-## How to use
+- There are two DB's ( installs ) hosted on this instance:
+    - wordpress_db
+    - diegoiscool
+
+- The SQL instance is setup to take automatic nightly backups using the *standard* plan
+---
+### Usage
+
 1. Clone the repository locally and run `make setup` which ensures you have gcloud installed and sets the project to wpe-fluid-dev-us-central1-1 ( where the SQL instance lives )
 
 2. If step one works, you can start by running `make list-backups` to see all the backups in our SQL instance. 
