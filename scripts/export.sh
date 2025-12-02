@@ -66,7 +66,6 @@ function export_backup() {
         echo "Found ${#USER_DATABASE_ARRAY[@]} user database(s) in backup"
         echo ""
 
-        # Present interactive menu
         echo "Select export option:"
         PS3="Enter number: "
 
@@ -101,7 +100,6 @@ function export_backup() {
         echo ""
     fi
 
-    # Get instance service account and grant Cloud Storage permissions
     echo "[INFO] Configuring Cloud Storage permissions..."
     SERVICE_ACCOUNT=$(gcloud sql instances describe "$TEMP_INSTANCE" \
         --format="value(serviceAccountEmailAddress)")
@@ -127,15 +125,6 @@ function export_backup() {
     fi
 
     echo "[INFO] Export completed successfully"
-    echo ""
-
-    # Verify export file exists
-    echo "[INFO] Verifying export file..."
-    EXPORT_INFO=$(gcloud storage ls -L "$BUCKET/$EXPORT_FILE" 2>/dev/null | grep "Content-Length" | awk '{print $2}')
-    if [[ -n "$EXPORT_INFO" ]]; then
-        FILE_SIZE_MB=$((EXPORT_INFO / 1024 / 1024))
-        echo "[INFO] Export file verified (Size: ${FILE_SIZE_MB} MB)"
-    fi
     echo ""
 
     # Delete temporary instance

@@ -3,7 +3,6 @@
 # Shared utility functions for backup scripts
 
 # Setup cleanup trap for temporary Cloud SQL instances
-
 setup_cleanup() {
     local instance_name="$1"
 
@@ -23,13 +22,11 @@ setup_cleanup() {
 }
 
 # Disable cleanup trap after successful completion
-
 teardown_cleanup() {
     trap - EXIT ERR INT TERM
 }
 
 # Create a temporary Cloud SQL instance
-
 create_temp_instance() {
     local temp_instance="$1"
     local step_label="${2:-INFO}"
@@ -57,7 +54,6 @@ create_temp_instance() {
 }
 
 # Restore a backup to a specified instance
-
 restore_backup_to_instance() {
     local backup_id="$1"
     local source_instance="$2"

@@ -18,15 +18,18 @@ A POC to validate backups, sql dumps, and restores using Google's built in backu
 ---
 ### Usage
 
-1. Clone the repository locally and run `make setup` which ensures you have gcloud installed and sets the project to wpe-fluid-dev-us-central1-1 ( where the SQL instance lives )
+1. Clone the repo and run `make setup` which ensure `gcloud cli` is installed and switches to the wpe-fluid-dev-us-central1-1 project
 
-2. If step one works, you can start by running `make list-backups` to see all the backups in our SQL instance. 
+2. CD into the scripts folder which has all the functions. The `lib` folder contains common extracted functions.
 
-3. Use `make describe-backup` which again shows you the list of backups but this time allows you to select one to get more information on a specific instance.
+3. Start with `./list.sh` to list all the backups for the SQL instance. Use `./describe.sh [BACKUP_ID]` to get detailed information about a specific backup. You can see that the details tell us if the backup was automated, on-demand, start-end times, status, etc. 
 
-4. Run `make create-backup` which will prompt you for a description for the backup. After this completes, run `make list-backups` again to see your on-demand backup in the list.
+4. Run `.create.sh` to create your first on-demand backup. The CLI will interactively ask you for a description. Once it comples, you can list and describe your latest backup :) 
 
-5. Export your latest backup with `make export-backup`, this will spin up a temp SQL instance to restore to and then ask you which DB specifically you want to export. You can also select all. This will export a .sql file to GCloud Storage here: [GCloud Storage bucket](https://console.cloud.google.com/storage/browser/csi-backups-poc;tab=objects?forceOnBucketsSortingFiltering=true&project=wpe-fluid-dev-us-central1-1&prefix=&forceOnObjectsSortingFiltering=false)
+5. Export a .sql file from a backup by running `./export.sh [BACKUP_ID]`. This will spin up a temp SQL instance, restore the backup to it and then interactively ask you which install you want to export ( or all ). Once it is done, you should see the file in the cloud bucket.
 
-6. Restore a backup to the main instance by running `make restore-backup` which will ask you which backup you want to restore, what specific install to restore ( or all ), and which DB to write to. After completing, the tmp SQL instance is deleted.
+6. Finish up by doing a restore! Run `./restore.sh [BACKUP_ID]` which will do the exact same thing as the export except it will then run `gcloud sql import sql "$TARGET_INSTANCE" "$BUCKET/$EXPORT_FILE"` to overwrite the DB with the exported backup file! Congrats on living the backups life :)
 
+---
+**Note:** This solution is elegant in the sense that everything can be handled with a simple `gcloud cli` wrapper
+**Note:** The main issue is the temp instance bottleneck. Spinning up this instance takes a bit of time and also costs money for the duration that it is running. 

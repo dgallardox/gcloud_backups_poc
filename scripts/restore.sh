@@ -126,11 +126,11 @@ function restore_backup() {
 
     # Show warning based on restore mode
     if [[ -z "$DATABASE_NAME" ]]; then
-        echo "⚠️  WARNING: This will OVERWRITE ALL DATABASES on $TARGET_INSTANCE"
-        echo "⚠️  All existing data will be replaced with data from backup $BACKUP_ID"
+        echo "WARNING: This will OVERWRITE ALL DATABASES on $TARGET_INSTANCE"
+        echo "All existing data will be replaced with data from backup $BACKUP_ID"
     else
-        echo "⚠️  WARNING: This will OVERWRITE database '$DATABASE_NAME' on $TARGET_INSTANCE"
-        echo "⚠️  All existing data in this database will be replaced with data from backup $BACKUP_ID"
+        echo "WARNING: This will OVERWRITE database '$DATABASE_NAME' on $TARGET_INSTANCE"
+        echo "All existing data in this database will be replaced with data from backup $BACKUP_ID"
 
         # Verify destination database exists
         if ! gcloud sql databases describe "$DATABASE_NAME" --instance="$TARGET_INSTANCE" &>/dev/null; then
